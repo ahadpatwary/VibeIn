@@ -1,3 +1,8 @@
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import * as fs from 'fs';
+import path from 'node:path'
+
 import { ILogger, LOGGER_TOKENS, LoggerFactory } from '@app/logger';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
@@ -6,7 +11,7 @@ import { inject, injectable } from 'tsyringe';
 import { EMAIL_REGEX, KEYS } from '../constants/constant';
 import { ValidationError } from '../errors/exception';
 import { StoreService } from '../infrastructure/cache/redis';
-import { OTP_TOKENTS, OtpData } from '../tokens/token';
+import { OTP_TOKENS, OtpData } from '../tokens/token';
 import type { OtpConfig, OtpSendResult, OtpVerifyResult } from '../types/type';
 import { maskEmail } from '../utils/emailMask';
 
@@ -15,13 +20,14 @@ export class OtpService {
    private readonly logger: ILogger;
 
    constructor(
-      @inject(OTP_TOKENTS.optConfig)
+      @inject(OTP_TOKENS.OptConfig)
       private readonly optConfig: OtpConfig,
 
-      @inject(OTP_TOKENTS.storeService)
+      @inject(LOGGER_TOKENS.LoggerFactory) factory: LoggerFactory,
+
+      @inject(OTP_TOKENS.StoreService)
       private readonly storeService: StoreService,
 
-      @inject(LOGGER_TOKENS.LoggerFactory) factory: LoggerFactory,
    ) {
       this.logger = factory.forModule('OTP_MODULE');
    }
@@ -44,6 +50,32 @@ export class OtpService {
       const hashedOtp = await bcrypt.hash(otp, this.optConfig.bcryptRounds);
 
       const otpTtlSecs = String(Math.ceil(this.optConfig.otpTtlMs / 1000));
+
+      console.log('storeService type:', typeof this.storeService);
+      console.log('is instance of StoreService?', this.storeService instanceof StoreService);
+
+      // ESM-এর জন্য __dirname তৈরি করা
+      const __filename = fileURLToPath(import.meta.url);
+      const __dirname = dirname(__filename);
+
+      // dynamic path resolution for both dev (src) and prod (dist)
+      // যেহেতু তুমি tsup দিয়ে build করছো, তাই dist ফোল্ডারে গেলে পাথ এক ধাপ ম্যানেজ করতে হতে পারে
+      let luaPath = join(__dirname, 'script', 'send_otp.lua');
+
+      // যদি dist ফোল্ডারে রান করার সময় ফোল্ডার স্ট্রাকচার মেইনটেইন না হয়,
+      // তবে অনেক সময় নিচের মতো চেক করে পাথ ঠিক করতে হয়:
+      if (!fs.existsSync(luaPath)) {
+         // প্রোডাকশনের স্ট্রাকচার অনুযায়ী যদি script ফোল্ডারটি রুট বা অন্য কোথাও থাকে
+         luaPath = join(__dirname, '../script', 'send_otp.lua');
+      }
+
+      console.log('Resolved Lua path:', luaPath);
+      await this.storeService.init([
+         {
+            name: 'sendotp',
+            path: path.join(__dirname, 'script', 'send_otp.lua'),
+         },
+      ]);
 
       const [cooldownSecs, sendCount] = await this.storeService.luaExecute<[number, number]>(
          'sendotp',
@@ -154,10 +186,9 @@ export class OtpService {
    async #setToken(prefix: string, email: string, otpKey: string): Promise<string> {
       const verifyToken = crypto.randomUUID();
 
-      const verifyKey = KEYS.verifyToken(prefix, email);
+      const verifyKey = KEYS.verifyToken(prefix, verifyToken);
 
       const tokenValue = {
-         token: verifyToken,
          email: email,
       };
 
@@ -174,11 +205,10 @@ export class OtpService {
    }
 
    async consumeVerifyToken(prefix: string, email: string, token: string): Promise<boolean> {
-      this.validateEmail(email);
-      const key = KEYS.verifyToken(prefix, email);
+      const key = KEYS.verifyToken(prefix, token);
 
       const result: boolean = await this.storeService.deviceVerified(key, token, email);
-
+      console.log("Result.........................", result);
       return result;
    }
 

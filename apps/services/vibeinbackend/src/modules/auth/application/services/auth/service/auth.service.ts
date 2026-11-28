@@ -14,7 +14,7 @@ import { OtpPurpose, UserResponseType } from '@app/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { AUTH_TOKENS } from '../tokens/token';
 import { UseCaseRepository } from '../infrastructure/use-case.repository';
-import { OTP_TOKENTS, OtpService } from '@app/otp';
+import { OTP_TOKENS, OtpService } from '@app/otp';
 import { PASS_HASHER_TOKEN, PasswordHasher } from '../../hasher';
 import { RevokeReason, SESSION_TOKEN, SessionService, SessionStatus } from '../../session';
 import { JWT_TOKENS, TokenService } from '../../jwt';
@@ -38,7 +38,7 @@ export class AuthService {
       @Inject(AUTH_TOKENS.UseCaseRepository)
       private readonly useCaseRepo: UseCaseRepository,
 
-      @Inject(OTP_TOKENTS.storeService)
+      @Inject(OTP_TOKENS.OtpService)
       private readonly otpService: OtpService,
 
       @Inject(PASS_HASHER_TOKEN.PassHasherService)
@@ -56,9 +56,9 @@ export class AuthService {
 
    async registerWithCredentials(input: CredentialsRegisterInput): Promise<AuthResult> {
       const valid = await this.otpService.consumeVerifyToken(
+         OtpPurpose.REGISTER,
          input.email,
          input.verifyToken,
-         OtpPurpose.REGISTER,
       );
 
       if (!valid) throw new InvalidVerifyTokenError();
@@ -128,6 +128,16 @@ export class AuthService {
 
       this.assertActive(user.status);
       return await this.issueSession(user);
+   }
+
+   async restartPassword(userId: string, sessionId: string): Promise<void> {
+      // reset all session and device except me.
+      this.sessionService.revokeAllSessionsExceptMe(
+         userId,
+         sessionId,
+         RevokeReason.PASSWORD_CHANGE,
+      );
+      //TODO: database operation
    }
 
    async logout(sessionId: string, userId: string): Promise<void> {

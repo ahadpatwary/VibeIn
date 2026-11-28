@@ -6,7 +6,7 @@ import { CooldownData } from '../../types/type';
 
 @injectable()
 export class StoreService {
-   private readonly logger: ILogger;
+   // private readonly logger: ILogger;
 
    constructor(
       @inject(REDIS_TOKENS.RedisService)
@@ -15,9 +15,9 @@ export class StoreService {
       @inject(REDIS_TOKENS.LuaHandler)
       private readonly luaHandler: LuaHandler,
 
-      @inject(LOGGER_TOKENS.Logger) factory: LoggerFactory,
+      // @inject(LOGGER_TOKENS.Logger) factory: LoggerFactory,
    ) {
-      this.logger = factory.forModule('RATE_LIMIT_MODULE');
+      // this.logger = factory.forModule('RATE_LIMIT_MODULE');
    }
 
    /** All lua code store on redis servece */
@@ -116,8 +116,7 @@ export class StoreService {
    async deviceVerified(key: string, token: string, email: string): Promise<boolean> {
       const TOKEN_VERIFY_SCRIPT = `
          local key = KEYS[1]
-         local token = ARGV[1]
-         local email = ARGV[2]
+         local email = ARGV[1]
 
          local stored = redis.call('GET', key)
 
@@ -127,12 +126,7 @@ export class StoreService {
 
          local data = cjson.decode(stored)
 
-         local storedToken = data.storedToken
-         local storedEmail = data.storedEmail
-
-         if not storedToken or storedToken ~= token then
-            return 0
-         end
+         local storedEmail = data.email
 
          if not storedEmail or storedEmail ~= email then
             return 0
@@ -144,7 +138,7 @@ export class StoreService {
       `;
 
       return await this.redisService.commandWraper('EVAL', async (client): Promise<boolean> => {
-         return client.eval(TOKEN_VERIFY_SCRIPT, 1, key, token, email) as Promise<boolean>;
+         return client.eval(TOKEN_VERIFY_SCRIPT, 1, key, email) as Promise<boolean>;
       });
    }
 }

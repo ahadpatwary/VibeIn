@@ -5,3 +5,4 @@ export * from './errors/exception';
 export * from './service/otp.service';
 export * from './tokens/token';
 export * from './types/type';
+export * from './infrastructure/cache/redis'

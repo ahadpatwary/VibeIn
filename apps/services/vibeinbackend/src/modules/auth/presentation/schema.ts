@@ -4,12 +4,15 @@ import { OtpPurpose } from './constants/constant';
 const email = z.string().trim().toLowerCase().email();
 const deviceId = z.string().min(1).max(128);
 
-export const sendOtpSchema = z.object({ email, deviceId }).strict();
+export const sendOtpSchema = z.object({
+   email,
+   otpPurpose: z.enum(Object.values(OtpPurpose)), 
+}).strict();
 
 export const verifyOtpSchema = z
    .object({
       email,
-      deviceId,
+      otpPurpose: z.enum(Object.values(OtpPurpose)), 
       otp: z.string().regex(/^\d{6}$/, 'OTP must be 6 digits'),
    })
    .strict();
@@ -17,7 +20,6 @@ export const verifyOtpSchema = z
 export const registerCompleteSchema = z
    .object({
       email,
-      token: z.string().min(1),
       password: z.string().min(8).max(72), // bcrypt limit; argon2 hole limit boshano jay
    })
    .strict();

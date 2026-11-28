@@ -1,4 +1,4 @@
-import { OTP_TOKENTS, OtpSendResult, OtpService } from '@app/otp';
+import { OTP_TOKENS, OtpSendResult, OtpService } from '@app/otp';
 import {
    BadRequestException,
    Body,
@@ -16,6 +16,8 @@ import type { Response } from 'express';
 import {
    type CooldownQuery,
    cooldownQuerySchema,
+   PasswordResetInput,
+   passwordResetSchema,
    // type PasswordResetInput,
    // passwordResetSchema,
    type SendOtpInput,
@@ -42,6 +44,8 @@ import {
    type RegsiterWithCredentialType,
 } from '@app/contracts';
 import { AuthService } from '../../application/services/auth/service/auth.service';
+import { REQUEST_CONTEXT } from '../../../../shared/request-context/request-context.token';
+import { RequestContextService } from '../../../../shared/request-context/request-context.service';
 
 @Controller('auth')
 export class AuthController {
@@ -49,11 +53,14 @@ export class AuthController {
       @Inject(AUTH_TOKENS.AuthService)
       private readonly authService: AuthService,
 
-      @Inject(OTP_TOKENTS.OtpService)
+      @Inject(OTP_TOKENS.OtpService)
       private readonly otpService: OtpService,
 
       @Inject(COOKIE_TOKEN.CookieService)
       private readonly cookieService: CookieService,
+
+      @Inject(REQUEST_CONTEXT)
+      private readonly contextService: RequestContextService,
    ) {}
 
    @Post('otp/send')
@@ -61,8 +68,11 @@ export class AuthController {
    async sendOtp(
       @Body(new ZodValidationPipe(sendOtpSchema)) dto: SendOtpInput,
    ): Promise<OtpSendResult> {
-      console.log('come');
-      return await this.otpService.sendOtp(OtpPurpose.REGISTER, dto.deviceId, dto.email);
+      return await this.otpService.sendOtp(
+         dto.otpPurpose,
+         this.contextService.get().deviceId,
+         dto.email,
+      );
    }
 
    @Post('otp/verify')
@@ -70,7 +80,15 @@ export class AuthController {
    async verifyOtp(
       @Body(new ZodValidationPipe(verifyOtpSchema)) dto: VerifyOtpInput,
    ): Promise<VerifyOtpReturnType> {
-      return await this.otpService.verifyOtp(OtpPurpose.REGISTER, dto.deviceId, dto.email, dto.otp);
+      const result =  await this.otpService.verifyOtp(
+         dto.otpPurpose,
+         this.contextService.get().deviceId,
+         dto.email,
+         dto.otp,
+         true,
+      );
+      console.log("result", result);
+      return result;
    }
 
    @Post('register/complete/:verifyToken')
@@ -80,12 +98,7 @@ export class AuthController {
       @Param('verifyToken') verifyToken: string,
       @Res({ passthrough: true }) response: Response,
    ): Promise<RegisterWithCredentialReturnType> {
-      const valid = await this.otpService.consumeVerifyToken(
-         OtpPurpose.REGISTER,
-         dto.email,
-         verifyToken,
-      );
-      if (!valid) throw new BadRequestException('Invalid or expired token');
+      console.log("verifyTOken", verifyToken);
 
       const result = await this.authService.registerWithCredentials({
          email: dto.email,
@@ -122,30 +135,22 @@ export class AuthController {
       };
    }
 
-   // ---------- Login ----------
 
-   // @Post('login')
-   // @HttpCode(HttpStatus.OK)
-   // async login(@Body(new ZodValidationPipe(loginSchema)) dto: LoginInput): Promise<void> {
-   //    // 1. credentials check (generic "Invalid credentials")
-   //    // 2. 2FA lagle sendOtp(OtpPurpose.LOGIN, ...) + short-lived challenge token
-   //    // 3. noile access/refresh token issue
-   // }
+   @Post('password/reset/:verifyToken')
+   async resetPassword(
+      @Body(new ZodValidationPipe(passwordResetSchema)) dto: PasswordResetInput,
+      @Param('verifyToken') verifyToken: string,
+   ): Promise<void> {
+      const valid = await this.otpService.consumeVerifyToken(
+         OtpPurpose.PASSWORD,
+         dto.email,
+         verifyToken,
+      );
+      if (!valid) throw new BadRequestException('Invalid or expired token');
 
-   // @Post('password/reset')
-   // @HttpCode(HttpStatus.OK)
-   // async resetPassword(
-   //    @Body(new ZodValidationPipe(passwordResetSchema)) dto: PasswordResetInput,
-   // ): Promise<void> {
-   //    const valid = await this.otpService.consumeVerifyToken(
-   //       OtpPurpose.PASSWORD,
-   //       dto.email,
-   //       dto.token,
-   //    );
-   //    if (!valid) throw new BadRequestException('Invalid or expired token');
-   //    // await this.authService.resetPassword(dto.email, dto.password);
-   //    // sob active session/refresh token revoke koro
-   // }
+      await this.authService.restartPassword(dto.email, dto.password);
+      // sob active session/refresh token revoke koro
+   }
 
    // ---------- Utils ----------
 

@@ -80,6 +80,20 @@ export class SessionService {
       await this.storeService.revokeSingleSession(hashKey, setKey, sessionId, reason);
    }
 
+   async revokeAllSessionsExceptMe(
+      userId: string,
+      currentUserSessionId: string,
+      reason: RevokeReasonType,
+   ): Promise<void> {
+      const setKey = KEYS.userSessions(userId);
+      await this.storeService.revokeAllSessionsExceptMe(
+         userId,
+         setKey,
+         currentUserSessionId,
+         reason,
+      );
+   }
+
    async revokeAllSessions(userId: string, reason: RevokeReasonType): Promise<number> {
       const setKey = KEYS.userSessions(userId);
 

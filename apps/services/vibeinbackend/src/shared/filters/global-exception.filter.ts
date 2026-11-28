@@ -5,6 +5,8 @@ import { AppError } from '../errors/app-error';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
+   constructor() {}
+
    catch(exception: unknown, host: ArgumentsHost): void {
       const context = host.switchToHttp();
 
@@ -15,6 +17,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const requestId = request.headers['x-request-id'];
 
       const normalizedRequestId = typeof requestId === 'string' ? requestId : null;
+
+      console.error(exception);
 
       const error = this.normalizeException(exception);
 

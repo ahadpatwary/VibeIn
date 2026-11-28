@@ -1,0 +1,16 @@
+export const TOKENS = {
+  Env: Symbol('Env'),
+  Logger: Symbol('Logger'),
+  MongoClient: Symbol('MongoClient'),
+  RabbitMq: Symbol('RabbitMq'),
+  S3: Symbol('S3'),
+  AudioExtractor: Symbol('AudioExtractor'),
+  Whisper: Symbol('Whisper'),
+  GrammarAnalyzer: Symbol('GrammarAnalyzer'),
+  JobRepository: Symbol('JobRepository'),
+  OutboxRepository: Symbol('OutboxRepository'),
+  PipelineRunner: Symbol('PipelineRunner'),
+  JobWorker: Symbol('JobWorker'),
+  VideoEventConsumer: Symbol('VideoEventConsumer'),
+  OutboxRelay: Symbol('OutboxRelay'),
+} as const;

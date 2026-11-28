@@ -1,11 +1,10 @@
-import { registerLogger } from '@app/logger';
 import type { DependencyContainer } from 'tsyringe';
 import { container } from 'tsyringe';
 
 import { loadOtpConfig } from '../config/config';
 import { StoreService } from '../infrastructure/cache/redis';
 import { OtpService } from '../service/otp.service';
-import { OTP_TOKENTS } from '../tokens/token';
+import { OTP_TOKENS } from '../tokens/token';
 import type { OtpConfig } from '../types/type';
 
 export function registerOtp(
@@ -14,11 +13,9 @@ export function registerOtp(
 ) {
    const cfg = loadOtpConfig(otpConfig);
 
-   registerLogger(targetContainer, {});
+   targetContainer.registerInstance(OTP_TOKENS.OptConfig, cfg);
 
-   targetContainer.registerInstance(OTP_TOKENTS.optConfig, cfg);
+   container.register(OTP_TOKENS.StoreService, { useClass: StoreService });
 
-   targetContainer.registerInstance(OTP_TOKENTS.storeService, StoreService);
-
-   targetContainer.registerInstance(OTP_TOKENTS.OtpService, OtpService);
+   targetContainer.registerInstance(OTP_TOKENS.OtpService, OtpService);
 }

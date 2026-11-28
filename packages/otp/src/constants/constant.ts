@@ -11,8 +11,8 @@ export const otpConfig: OtpConfig = {
    otpTtlMs: 5 * 60 * 1000,
    maxAttempts: 5,
    bcryptRounds: 10,
-   lockTtlSeconds: 10,
-   verifyTokenTtl: 2 * 60,
+   lockTtlSeconds: 60 * 1000,
+   verifyTokenTtl: 2 * 60 * 1000,
    backoff: DEFAULT_BACKOFF,
 };
 
@@ -25,7 +25,7 @@ export const KEYS = {
    lock: (prefix: string, deviceId: string, email: string) =>
       `${prefix}:otp:lock:${deviceId}:${email}`,
    // lock:        (email: string)                    => `otp:lock:${email}`,
-   verifyToken: (prefix: string, email: string) => `${prefix}:otp:verified:${email}`,
+   verifyToken: (prefix: string, verifyToken: string) => `${prefix}:otp:token:${verifyToken}`,
 } as const;
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

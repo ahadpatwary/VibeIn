@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthController } from './presentation/controllers/auth.controller';
 import { AuthService } from './application/services/auth/service/auth.service';
 import { AUTH_TOKENS } from './application/services/auth/tokens/token';
-import { OTP_TOKENTS, OtpService, registerOtp } from '@app/otp';
+import { OTP_TOKENS, OtpService, registerOtp } from '@app/otp';
 import { COOKIE_TOKEN, CookieService } from './application/services/cookie';
 import { AuthIdentityRepository } from './application/services/auth/infrastructure/auth.repository';
 import { UseCaseRepository } from './application/services/auth/infrastructure/use-case.repository';
@@ -32,8 +32,8 @@ import { RequestContextModule } from '../../shared/request-context/request-conte
          },
       },
       {
-         provide: OTP_TOKENTS.OtpService,
-         inject: ['OTP'],
+         provide: OTP_TOKENS.OtpService,
+         inject: ['OTP', OTP_TOKENS.StoreService],
          useFactory: () => container.resolve(OtpService),
       },
 

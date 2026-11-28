@@ -5,6 +5,7 @@ import { LuaHandler } from '../luaHandler';
 import { RedisClientManager } from '../redis.client';
 import { REDIS_TOKENS } from '../tokens/redis.token';
 import type { RedisConfig } from '../types/redis.types';
+import { RedisService } from '../redis.service';
 
 export function registerRedis(
    targetContainer: DependencyContainer = container,
@@ -17,4 +18,6 @@ export function registerRedis(
    targetContainer.registerSingleton(REDIS_TOKENS.RedisClientManager, RedisClientManager);
 
    targetContainer.registerSingleton(REDIS_TOKENS.LuaHandler, LuaHandler);
+
+   targetContainer.register(REDIS_TOKENS.RedisService, RedisService);
 }

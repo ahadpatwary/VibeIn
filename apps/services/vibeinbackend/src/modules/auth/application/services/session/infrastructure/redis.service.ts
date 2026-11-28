@@ -1,5 +1,6 @@
 import { REDIS_TOKENS, RedisService } from '@app/redis-client';
 import { Inject, Injectable } from '@nestjs/common';
+import { RevokeReasonType } from '../schemas/schema';
 
 @Injectable()
 export class StoreService {
@@ -29,7 +30,7 @@ export class StoreService {
       hashKey: string,
       setKey: string,
       sessionId: string,
-      reason: string,
+      reason: RevokeReasonType,
    ): Promise<void> {
       const { errors } = await this.redisService.transaction((pipe) => {
          pipe.srem(setKey, sessionId);
@@ -56,5 +57,41 @@ export class StoreService {
       );
 
       return revokedCount;
+   }
+
+   async revokeAllSessionsExceptMe(
+      userId: string,
+      setKey: string, // e.g., 'user:123:sessions'
+      currentUserSessionId: string,
+      reason: RevokeReasonType,
+   ): Promise<void> {
+      /** hashKey = `session:{${userId}}:${sessionId}` */
+      const luaScript = `
+         local setKey = KEYS[1]
+         local userId = ARGV[1]
+         local currentSessionId = ARGV[2]
+         local reason = ARGV[3]
+
+         local allSessions = redis.call('SMEMBERS', setKey)
+
+         for _, sessionId in ipairs(allSessions) do
+            if sessionId ~= currentSessionId then
+               redis.call('SREM', setKey, sessionId)
+               local hashKey = 'session:' .. userId .. ':' .. sessionId
+               redis.call('HSET', hashKey, 'status', 'REVOKED', 'reason', reason)
+            end
+         end
+      `;
+
+      await this.redisService.commandWraper('EVAL', async (client) => {
+         client.eval(
+            luaScript,
+            1,
+            setKey,               // KEYS[1]
+            userId,               // ARGV[1]
+            currentUserSessionId, // ARGV[2]
+            reason,               // ARGV[3]
+         );
+      });
    }
 }

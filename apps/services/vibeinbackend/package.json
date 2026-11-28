@@ -10,6 +10,8 @@
       "@app/mongo": "1.0.0",
       "@app/otp": "1.0.0",
       "@app/redis-client": "0.1.0",
+      "@aws-sdk/client-s3": "^3.1161.0",
+      "@aws-sdk/s3-request-presigner": "^3.1161.0",
       "@nestjs/common": "^11.0.1",
       "@nestjs/config": "^4.0.4",
       "@nestjs/core": "^11.0.1",

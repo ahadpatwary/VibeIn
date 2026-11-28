@@ -1,7 +1,7 @@
-export const OTP_TOKENTS = {
-   storeService: Symbol.for('StoreService'),
-   optConfig: Symbol.for('OtpConfig'),
+export const OTP_TOKENS = {
+   OptConfig: Symbol.for('OtpConfig'),
    OtpService: Symbol.for('OtpService'),
+   StoreService: Symbol.for('StoreService'),
 };
 
 export interface OtpData {

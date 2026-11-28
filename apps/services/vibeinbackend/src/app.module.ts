@@ -9,8 +9,6 @@ import { AppService } from './app.service';
 import { UserModule } from './modules/user/user.module';
 import configuration from './shared/config/configuration';
 import { validate } from './shared/config/env.validation';
-import { APP_INTERCEPTOR } from '@nestjs/core';
-import { ResponseValidationInterceptor } from './shared/interceptors/response-validation.interceptor';
 import { AuthModule } from './modules/auth/auth.module';
 
 @Global()
@@ -36,10 +34,9 @@ import { AuthModule } from './modules/auth/auth.module';
    controllers: [AppController],
 
    providers: [
-      AppService,
       {
-         provide: APP_INTERCEPTOR,
-         useClass: ResponseValidationInterceptor,
+         provide: "aaa",
+         useClass: AppService
       },
    ],
 })
